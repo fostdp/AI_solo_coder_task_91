@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自习室座位预约系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            font-size: 22px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 10px;
+        }
+        .nav-link {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+            text-decoration: none;
+        }
+        .nav-link:hover {
+            background: rgba(255,255,255,0.25);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-status {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-size: 13px;
+        }
+        .user-status .warning {
+            color: #fef3c7;
+            font-size: 12px;
+        }
+        .user-status .danger {
+            color: #fecaca;
+            font-size: 12px;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .main-container {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 70px);
+        }
+        .left-panel {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .right-panel {
+            width: 350px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow-y: auto;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .panel-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+        .date-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .date-selector input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .view-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .view-tab {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .view-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+        .zone-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .zone-tab {
+            padding: 8px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .zone-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+        .heatmap-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .heatmap-stat {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .heatmap-stat .zone-name {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .heatmap-stat .rate {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .heatmap-stat .rate.low { color: #22c55e; }
+        .heatmap-stat .rate.medium { color: #f59e0b; }
+        .heatmap-stat .rate.high { color: #ef4444; }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #555;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        .legend-color.available { background: #4ade80; }
+        .legend-color.occupied { background: #9ca3af; }
+        .legend-color.long-term { background: #f59e0b; }
+        .legend-color.selected { background: #667eea; }
+        .legend-color.heat-low { background: linear-gradient(135deg, #4ade80 0%, #86efac 100%); }
+        .legend-color.heat-medium { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+        .legend-color.heat-high { background: linear-gradient(135deg, #f87171 0%, #ef4444 100%); }
+        .seat-map-container {
+            flex: 1;
+            overflow: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .seat-map {
+            display: flex;
+            justify-content: center;
+        }
+        svg.seat-svg {
+            max-width: 100%;
+            height: auto;
+        }
+        .seat {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .seat:hover {
+            transform: scale(1.05);
+        }
+        .seat-available {
+            fill: #4ade80;
+            stroke: #22c55e;
+        }
+        .seat-occupied {
+            fill: #9ca3af;
+            stroke: #6b7280;
+            cursor: not-allowed;
+        }
+        .seat-long-term {
+            fill: #f59e0b;
+            stroke: #d97706;
+            cursor: not-allowed;
+        }
+        .seat-selected {
+            fill: #667eea;
+            stroke: #5b67d8;
+            stroke-width: 2;
+        }
+        .heat-low {
+            fill: rgba(74, 222, 128, 0.7);
+            stroke: #22c55e;
+        }
+        .heat-medium {
+            fill: rgba(245, 158, 11, 0.7);
+            stroke: #d97706;
+        }
+        .heat-high {
+            fill: rgba(239, 68, 68, 0.7);
+            stroke: #dc2626;
+        }
+        .seat-text {
+            font-size: 10px;
+            fill: white;
+            font-weight: bold;
+            pointer-events: none;
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }
+        .section-label {
+            font-size: 14px;
+            fill: #555;
+            font-weight: bold;
+        }
+        .alert-banner {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .alert-banner.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+        .alert-banner.danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .alert-banner.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+        .reservation-form {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .selected-seat-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .reserve-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .reserve-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        .reserve-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .section-divider {
+            margin: 20px 0;
+            border-top: 1px solid #eee;
+        }
+        .checkin-form {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0fdf4;
+            border-radius: 10px;
+            border: 2px solid #86efac;
+        }
+        .checkin-form h3 {
+            color: #15803d;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .long-term-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fefce8;
+            border-radius: 10px;
+            border: 2px solid #fde047;
+        }
+        .long-term-section h3 {
+            color: #854d0e;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .my-reservations {
+            margin-top: 20px;
+        }
+        .reservation-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .reservation-card.expired {
+            border-left-color: #f59e0b;
+            opacity: 0.7;
+        }
+        .reservation-card.cancelled {
+            border-left-color: #ef4444;
+            opacity: 0.6;
+        }
+        .reservation-card.checked_in {
+            border-left-color: #22c55e;
+        }
+        .reservation-card.long-term {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+        .reservation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .seat-number {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-badge.pending, .status-badge.confirmed {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .status-badge.checked_in {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .status-badge.expired {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .status-badge.cancelled {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .status-badge.completed {
+            background: #e5e7eb;
+            color: #4b5563;
+        }
+        .status-badge.long-term {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .reservation-time {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .reservation-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .action-btn.checkin {
+            background: #22c55e;
+            color: white;
+        }
+        .action-btn.checkin:hover {
+            background: #16a34a;
+        }
+        .action-btn.cancel {
+            background: #ef4444;
+            color: white;
+        }
+        .action-btn.cancel:hover {
+            background: #dc2626;
+        }
+        .action-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 450px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .modal-qr {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .qr-code-text {
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+            color: #555;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .modal-close {
+            padding: 10px 24px;
+            background: #667eea;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .modal-close.secondary {
+            background: #e5e7eb;
+            color: #333;
+        }
+        .no-selection {
+            color: #999;
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+        }
+        .refresh-btn {
+            padding: 8px 15px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .refresh-btn:hover {
+            background: #e0e0e0;
+        }
+        .toast {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success {
+            background: #22c55e;
+        }
+        .toast.error {
+            background: #ef4444;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .user-profile-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .user-profile-card h4 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .user-profile-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 12px;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.15);
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .stat-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        .stat-item .label {
+            opacity: 0.9;
+            font-size: 11px;
+        }
+        .tabs-header {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            background: #f3f4f6;
+            padding: 5px;
+            border-radius: 8px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .tab-content-area {
+            display: none;
+        }
+        .tab-content-area.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>📚 自习室座位预约系统</h1>
+            <div class="nav-links" id="navLinks">
+                <button class="nav-link" onclick="location.href='/'">🏠 首页</button>
+            </div>
+        </div>
+        <div class="user-info">
+            <div class="user-status" id="userStatus">
+                <span id="userName">用户</span>
+                <span id="userStatusText" style="display:none;"></span>
+            </div>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="panel-header">
+                <h2>🪑 座位平面图</h2>
+                <div class="date-selector">
+                    <label style="margin: 0; color: #555;">日期：</label>
+                    <input type="date" id="selectedDate">
+                    <button class="refresh-btn" onclick="refreshSeats()">🔄 刷新</button>
+                </div>
+            </div>
+            
+            <div class="view-tabs">
+                <button class="view-tab active" data-view="normal">📋 普通视图</button>
+                <button class="view-tab" data-view="heatmap">🔥 热力图</button>
+            </div>
+            
+            <div class="zone-tabs">
+                <button class="zone-tab active" data-zone="A">A区</button>
+                <button class="zone-tab" data-zone="B">B区</button>
+                <button class="zone-tab" data-zone="C">C区</button>
+            </div>
+
+            <div id="heatmapStatsContainer" style="display:none;">
+                <div class="heatmap-stats" id="heatmapStats">
+                </div>
+            </div>
+
+            <div class="legend" id="normalLegend">
+                <div class="legend-item">
+                    <div class="legend-color available"></div>
+                    <span>可预约</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color occupied"></div>
+                    <span>已占用</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color long-term"></div>
+                    <span>长期座位</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color selected"></div>
+                    <span>已选择</span>
+                </div>
+            </div>
+
+            <div class="legend" id="heatmapLegend" style="display:none;">
+                <div class="legend-item">
+                    <div class="legend-color heat-low"></div>
+                    <span>空闲 (0-30%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color heat-medium"></div>
+                    <span>适中 (30-70%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color heat-high"></div>
+                    <span>拥挤 (70%+)</span>
+                </div>
+            </div>
+
+            <div class="seat-map-container">
+                <div class="seat-map" id="seatMap">
+                    <svg class="seat-svg" id="seatSvg" width="600" height="400">
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div id="alertContainer"></div>
+
+            <div class="user-profile-card" id="userProfileCard" style="display:none;">
+                <h4 id="profileName">用户信息</h4>
+                <div class="user-profile-stats">
+                    <div class="stat-item">
+                        <div class="value" id="statConsecutiveNoShow">0</div>
+                        <div class="label">连续未签到</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="value" id="statHasLongTerm">无</div>
+                        <div class="label">长期座位</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="reserve">预约座位</button>
+                <button class="tab-btn" data-tab="longterm">长期申请</button>
+                <button class="tab-btn" data-tab="myreservations">我的预约</button>
+            </div>
+
+            <div class="tab-content-area active" id="tab-reserve">
+                <div class="reservation-form">
+                    <h3 style="margin-bottom: 15px; color: #333;">📝 预约座位</h3>
+                    
+                    <div id="selectedSeatInfo" class="no-selection">
+                        请在座位图中点击选择一个座位
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="startTime">开始时间</label>
+                        <input type="time" id="startTime" value="08:00">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="duration">预约时长</label>
+                        <select id="duration">
+                            <option value="60">1小时</option>
+                            <option value="120" selected>2小时</option>
+                            <option value="180">3小时</option>
+                            <option value="240">4小时</option>
+                        </select>
+                    </div>
+                    
+                    <button class="reserve-btn" id="reserveBtn" disabled onclick="makeReservation()">
+                        预约座位
+                    </button>
+                </div>
+
+                <div class="checkin-form">
+                    <h3>✅ 扫码签到</h3>
+                    <p style="font-size: 13px; color: #555; margin-bottom: 10px;">
+                        到达座位后，输入预约二维码进行签到
+                    </p>
+                    <div class="form-group">
+                        <input type="text" id="qrCodeInput" placeholder="请输入二维码内容">
+                    </div>
+                    <button class="reserve-btn" style="background: #22c55e;" id="checkinBtn" onclick="checkIn()">
+                        立即签到
+                    </button>
+                </div>
+            </div>
+
+            <div class="tab-content-area" id="tab-longterm">
+                <div class="long-term-section">
+                    <h3>🎓 长期座位申请</h3>
+                    <p style="font-size: 13px; color: #854d0e; margin-bottom: 15px;">
+                        考研学生可申请固定座位一个月，管理员审核后分配
+                    </p>
+                    
+                    <div class="form-group">
+                        <label for="ltStartDate">开始日期</label>
+                        <input type="date" id="ltStartDate">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ltDuration">申请时长</label>
+                        <select id="ltDuration">
+                            <option value="30" selected>1个月 (30天)</option>
+                            <option value="60">2个月 (60天)</option>
+                            <option value="90">3个月 (90天)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ltPreferredZone">偏好区域</label>
+                        <select id="ltPreferredZone">
+                            <option value="">无偏好</option>
+                            <option value="A">A区</option>
+                            <option value="B">B区</option>
+                            <option value="C">C区</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ltReason">申请原因</label>
+                        <textarea id="ltReason" placeholder="请描述您的申请原因，如：考研复习需要固定座位..."></textarea>
+                    </div>
+                    
+                    <button class="reserve-btn" style="background: #f59e0b;" onclick="submitLongTermApplication()">
+                        提交申请
+                    </button>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="my-reservations">
+                    <div class="panel-header">
+                        <h3 style="font-size: 16px;">📋 我的申请记录</h3>
+                        <button class="refresh-btn" onclick="loadMyLongTermApplications()">刷新</button>
+                    </div>
+                    <div id="myApplicationsList">
+                        <div class="no-selection">暂无申请记录</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content-area" id="tab-myreservations">
+                <div class="my-reservations">
+                    <div class="panel-header">
+                        <h3 style="font-size: 16px;">📋 我的预约</h3>
+                        <button class="refresh-btn" onclick="loadMyReservations()">刷新</button>
+                    </div>
+                    <div id="myReservationsList">
+                        <div class="no-selection">暂无预约记录</div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="my-reservations">
+                    <div class="panel-header">
+                        <h3 style="font-size: 16px;">⚠️ 我的违约记录</h3>
+                        <button class="refresh-btn" onclick="loadMyViolations()">刷新</button>
+                    </div>
+                    <div id="myViolationsList">
+                        <div class="no-selection">暂无违约记录</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="successModal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 预约成功！</div>
+            <p style="color: #666; margin-bottom: 10px;">请保存以下二维码用于签到</p>
+            <div class="modal-qr">
+                <div style="font-size: 14px; color: #333; margin-bottom: 10px;">二维码内容：</div>
+                <div class="qr-code-text" id="qrCodeDisplay"></div>
+            </div>
+            <div style="margin-bottom: 10px; color: #555; font-size: 14px;">
+                <strong>座位：</strong><span id="modalSeat"></span><br>
+                <strong>时间：</strong><span id="modalTime"></span>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-close" onclick="closeModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let seats = [];
+        let selectedSeat = null;
+        let currentZone = 'A';
+        let currentView = 'normal';
+        let heatmapData = null;
+        let userInfo = null;
+
+        function init() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('selectedDate').value = today;
+            document.getElementById('ltStartDate').value = today;
+            
+            document.getElementById('selectedDate').addEventListener('change', refreshSeats);
+            
+            document.querySelectorAll('.zone-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.zone-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentZone = this.dataset.zone;
+                    renderSeatMap();
+                });
+            });
+
+            document.querySelectorAll('.view-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentView = this.dataset.view;
+                    
+                    document.getElementById('normalLegend').style.display = currentView === 'normal' ? 'flex' : 'none';
+                    document.getElementById('heatmapLegend').style.display = currentView === 'heatmap' ? 'flex' : 'none';
+                    document.getElementById('heatmapStatsContainer').style.display = currentView === 'heatmap' ? 'block' : 'none';
+                    
+                    if (currentView === 'heatmap') {
+                        loadHeatmapData();
+                    } else {
+                        renderSeatMap();
+                    }
+                });
+            });
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content-area').forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    const tabId = this.dataset.tab;
+                    document.getElementById(`tab-${tabId}`).classList.add('active');
+                    
+                    if (tabId === 'myreservations') {
+                        loadMyReservations();
+                        loadMyViolations();
+                    }
+                    if (tabId === 'longterm') {
+                        loadMyLongTermApplications();
+                    }
+                });
+            });
+            
+            loadUserInfo();
+            loadSeats();
+        }
+
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user/info');
+                userInfo = await response.json();
+                
+                document.getElementById('userName').textContent = `欢迎，${userInfo.name}`;
+                document.getElementById('profileName').textContent = `${userInfo.name} (${userInfo.student_id})`;
+                document.getElementById('userProfileCard').style.display = 'block';
+                
+                document.getElementById('statConsecutiveNoShow').textContent = userInfo.consecutive_no_shows || 0;
+                document.getElementById('statHasLongTerm').textContent = userInfo.long_term_seat ? 
+                    userInfo.long_term_seat.seat_number : '无';
+                
+                const alertContainer = document.getElementById('alertContainer');
+                alertContainer.innerHTML = '';
+                
+                if (userInfo.is_restricted) {
+                    const endDate = new Date(userInfo.restriction_end);
+                    alertContainer.innerHTML = `
+                        <div class="alert-banner danger">
+                            <strong>⚠️ 您被限制预约</strong><br>
+                            限制截止时间：${endDate.toLocaleString()}<br>
+                            原因：连续3次未签到
+                        </div>
+                    `;
+                    document.getElementById('userStatusText').textContent = '⚠️ 预约受限';
+                    document.getElementById('userStatusText').className = 'danger';
+                    document.getElementById('userStatusText').style.display = 'block';
+                    document.getElementById('reserveBtn').disabled = true;
+                } else if (userInfo.consecutive_no_shows >= 2) {
+                    alertContainer.innerHTML = `
+                        <div class="alert-banner warning">
+                            <strong>⚠️ 警告：连续${userInfo.consecutive_no_shows}次未签到</strong><br>
+                            再连续1次未签到将被限制预约一周
+                        </div>
+                    `;
+                    document.getElementById('userStatusText').textContent = `⚠️ ${userInfo.consecutive_no_shows}次未签到`;
+                    document.getElementById('userStatusText').className = 'warning';
+                    document.getElementById('userStatusText').style.display = 'block';
+                }
+
+                if (userInfo.is_admin) {
+                    document.getElementById('navLinks').innerHTML += `
+                        <a href="/admin" class="nav-link">🔧 管理后台</a>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        async function loadSeats() {
+            try {
+                const date = document.getElementById('selectedDate').value;
+                const response = await fetch(`/api/seats/availability?date=${date}`);
+                seats = await response.json();
+                renderSeatMap();
+            } catch (error) {
+                console.error('Error loading seats:', error);
+                showToast('加载座位信息失败', 'error');
+            }
+        }
+
+        async function loadHeatmapData() {
+            try {
+                const response = await fetch('/api/heatmap');
+                heatmapData = await response.json();
+                
+                const statsContainer = document.getElementById('heatmapStats');
+                const stats = heatmapData.zone_stats;
+                
+                statsContainer.innerHTML = '';
+                ['A', 'B', 'C'].forEach(zone => {
+                    const zoneStat = stats[zone] || { total: 0, occupied: 0 };
+                    const rate = zoneStat.total > 0 ? (zoneStat.occupied / zoneStat.total * 100) : 0;
+                    let rateClass = 'low';
+                    if (rate >= 70) rateClass = 'high';
+                    else if (rate >= 30) rateClass = 'medium';
+                    
+                    statsContainer.innerHTML += `
+                        <div class="heatmap-stat">
+                            <div class="zone-name">${zone}区</div>
+                            <div class="rate ${rateClass}">${rate.toFixed(0)}%</div>
+                            <div style="font-size: 11px; color: #888;">
+                                ${zoneStat.occupied}/${zoneStat.total} 座位
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                renderSeatMap();
+            } catch (error) {
+                console.error('Error loading heatmap:', error);
+            }
+        }
+
+        function refreshSeats() {
+            loadSeats();
+            if (currentView === 'heatmap') {
+                loadHeatmapData();
+            }
+            loadUserInfo();
+        }
+
+        function isSeatOccupied(seat) {
+            if (!seat.reservations || seat.reservations.length === 0) {
+                return false;
+            }
+            
+            const now = new Date();
+            const selectedDate = document.getElementById('selectedDate').value;
+            const startTimeInput = document.getElementById('startTime').value;
+            const duration = parseInt(document.getElementById('duration').value);
+            
+            let checkStart, checkEnd;
+            
+            if (startTimeInput && selectedDate) {
+                const [hours, minutes] = startTimeInput.split(':');
+                checkStart = new Date(selectedDate);
+                checkStart.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+                checkEnd = new Date(checkStart.getTime() + duration * 60000);
+            } else {
+                checkStart = now;
+                checkEnd = new Date(now.getTime() + 120 * 60000);
+            }
+            
+            return seat.reservations.some(res => {
+                const resStart = new Date(res.start_time);
+                const resEnd = new Date(res.end_time);
+                const activeStatuses = ['checked_in', 'confirmed', 'pending'];
+                if (!activeStatuses.includes(res.status)) {
+                    return false;
+                }
+                return !(checkEnd <= resStart || checkStart >= resEnd);
+            });
+        }
+
+        function isSeatLongTerm(seat) {
+            if (!seat.reservations) return false;
+            return seat.reservations.some(res => res.type === 'long_term');
+        }
+
+        function renderSeatMap() {
+            const svg = document.getElementById('seatSvg');
+            svg.innerHTML = '';
+            
+            const zoneSeats = seats.filter(s => s.zone === currentZone);
+            if (zoneSeats.length === 0) {
+                svg.innerHTML = '<text x="300" y="200" text-anchor="middle" fill="#999">暂无座位数据</text>';
+                svg.setAttribute('viewBox', '0 0 600 400');
+                return;
+            }
+            
+            const rows = [...new Set(zoneSeats.map(s => s.row))].sort((a, b) => a - b);
+            const cols = [...new Set(zoneSeats.map(s => s.col))].sort((a, b) => a - b);
+            
+            const seatWidth = 60;
+            const seatHeight = 48;
+            const seatGap = 18;
+            const labelPadding = 45;
+            const padding = 20;
+            const titleHeight = 45;
+            
+            const totalWidth = labelPadding + cols.length * (seatWidth + seatGap) - seatGap + padding * 2;
+            const totalHeight = titleHeight + rows.length * (seatHeight + seatGap) - seatGap + padding * 2;
+            
+            svg.setAttribute('width', Math.max(totalWidth, 500));
+            svg.setAttribute('height', Math.max(totalHeight, 400));
+            svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
+            svg.style.cursor = 'default';
+            
+            const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            title.setAttribute('x', totalWidth / 2);
+            title.setAttribute('y', padding + 20);
+            title.setAttribute('text-anchor', 'middle');
+            title.setAttribute('class', 'section-label');
+            title.setAttribute('font-size', '16');
+            title.setAttribute('font-weight', 'bold');
+            title.textContent = currentView === 'heatmap' ? 
+                `${currentZone}区热力图` : `${currentZone}区座位布局`;
+            svg.appendChild(title);
+            
+            const rowLabels = ['一', '二', '三', '四', '五'];
+            
+            rows.forEach((row, rowIndex) => {
+                cols.forEach((col, colIndex) => {
+                    const seat = zoneSeats.find(s => s.row === row && s.col === col);
+                    if (!seat) return;
+                    
+                    const x = labelPadding + padding + colIndex * (seatWidth + seatGap);
+                    const y = titleHeight + padding + rowIndex * (seatHeight + seatGap);
+                    
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.setAttribute('class', 'seat');
+                    g.setAttribute('data-seat-id', seat.id);
+                    
+                    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    rect.setAttribute('x', x);
+                    rect.setAttribute('y', y);
+                    rect.setAttribute('width', seatWidth);
+                    rect.setAttribute('height', seatHeight);
+                    rect.setAttribute('rx', 6);
+                    rect.setAttribute('stroke-width', 2);
+                    
+                    let seatClass = '';
+                    let isClickable = false;
+                    
+                    if (currentView === 'heatmap') {
+                        if (heatmapData && heatmapData.seat_heatmap) {
+                            const seatHeat = heatmapData.seat_heatmap.find(s => s.id === seat.id);
+                            if (seatHeat) {
+                                if (seatHeat.is_occupied) {
+                                    seatClass = 'heat-high';
+                                } else if (seatHeat.is_long_term) {
+                                    seatClass = 'heat-medium';
+                                } else {
+                                    seatClass = 'heat-low';
+                                }
+                            } else {
+                                seatClass = 'heat-low';
+                            }
+                        } else {
+                            seatClass = 'heat-low';
+                        }
+                        g.style.cursor = 'default';
+                    } else {
+                        const isOccupied = isSeatOccupied(seat);
+                        const isLongTerm = isSeatLongTerm(seat);
+                        const isSelected = selectedSeat && selectedSeat.id === seat.id;
+                        
+                        if (isSelected) {
+                            seatClass = 'seat-selected';
+                            isClickable = true;
+                        } else if (isLongTerm) {
+                            seatClass = 'seat-long-term';
+                            g.style.cursor = 'not-allowed';
+                        } else if (isOccupied) {
+                            seatClass = 'seat-occupied';
+                            g.style.cursor = 'not-allowed';
+                        } else {
+                            seatClass = 'seat-available';
+                            isClickable = true;
+                            g.style.cursor = 'pointer';
+                        }
+                    }
+                    
+                    rect.setAttribute('class', seatClass);
+                    g.appendChild(rect);
+                    
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', x + seatWidth / 2);
+                    text.setAttribute('y', y + seatHeight / 2 + 4);
+                    text.setAttribute('class', 'seat-text');
+                    text.setAttribute('font-size', '11');
+                    text.textContent = seat.seat_number;
+                    g.appendChild(text);
+                    
+                    if (currentView === 'normal' && !isSeatOccupied(seat) && !isSeatLongTerm(seat)) {
+                        g.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            selectSeat(seat);
+                        });
+                    }
+                    
+                    svg.appendChild(g);
+                });
+            });
+            
+            for (let i = 0; i < rows.length; i++) {
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', padding + 10);
+                text.setAttribute('y', titleHeight + padding + i * (seatHeight + seatGap) + seatHeight / 2 + 4);
+                text.setAttribute('class', 'section-label');
+                text.setAttribute('font-size', '13');
+                text.setAttribute('fill', '#555');
+                text.setAttribute('text-anchor', 'start');
+                text.textContent = `${rowLabels[i] || (i + 1)}排`;
+                svg.appendChild(text);
+            }
+            
+            for (let i = 0; i < cols.length; i++) {
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', labelPadding + padding + i * (seatWidth + seatGap) + seatWidth / 2);
+                text.setAttribute('y', titleHeight + 5);
+                text.setAttribute('class', 'section-label');
+                text.setAttribute('font-size', '12');
+                text.setAttribute('fill', '#888');
+                text.setAttribute('text-anchor', 'middle');
+                text.textContent = `${i + 1}列`;
+                svg.appendChild(text);
+            }
+        }
+
+        function selectSeat(seat) {
+            if (userInfo && userInfo.is_restricted) {
+                showToast('您被限制预约，无法选择座位', 'error');
+                return;
+            }
+            
+            selectedSeat = seat;
+            renderSeatMap();
+            
+            document.getElementById('selectedSeatInfo').innerHTML = `
+                <div class="selected-seat-info">
+                    <div style="font-size: 18px; font-weight: bold;">${seat.seat_number}</div>
+                    <div style="font-size: 13px; opacity: 0.9;">${seat.zone}区 第${seat.row}排 第${seat.col}列</div>
+                </div>
+            `;
+            document.getElementById('reserveBtn').disabled = false;
+        }
+
+        async function makeReservation() {
+            if (!selectedSeat) {
+                showToast('请先选择座位', 'error');
+                return;
+            }
+            
+            if (userInfo && userInfo.is_restricted) {
+                showToast('您被限制预约，无法进行预约', 'error');
+                return;
+            }
+            
+            const selectedDate = document.getElementById('selectedDate').value;
+            const startTime = document.getElementById('startTime').value;
+            const duration = parseInt(document.getElementById('duration').value);
+            const reserveBtn = document.getElementById('reserveBtn');
+            
+            if (!selectedDate || !startTime) {
+                showToast('请选择日期和时间', 'error');
+                return;
+            }
+            
+            const [hours, minutes] = startTime.split(':');
+            const startDateTime = new Date(selectedDate);
+            startDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+            
+            const now = new Date();
+            if (startDateTime < now) {
+                showToast('不能预约过去的时间', 'error');
+                return;
+            }
+            
+            const originalText = reserveBtn.textContent;
+            reserveBtn.disabled = true;
+            reserveBtn.textContent = '预约中...';
+            
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            
+            try {
+                const response = await fetch('/api/reserve', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        seat_id: selectedSeat.id,
+                        start_time: startDateTime.toISOString(),
+                        duration: duration
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || '预约失败');
+                }
+                
+                const data = await response.json();
+                
+                if (data && data.success === true) {
+                    document.getElementById('qrCodeDisplay').textContent = data.reservation.qr_code;
+                    document.getElementById('modalSeat').textContent = data.reservation.seat_number;
+                    document.getElementById('modalTime').textContent = 
+                        `${new Date(data.reservation.start_time).toLocaleString()} - ${new Date(data.reservation.end_time).toLocaleString()}`;
+                    document.getElementById('successModal').classList.add('active');
+                    
+                    selectedSeat = null;
+                    document.getElementById('selectedSeatInfo').innerHTML = '请在座位图中点击选择一个座位';
+                    
+                    refreshSeats();
+                } else {
+                    const errorMsg = data?.message || '预约失败，请稍后重试';
+                    showToast(errorMsg, 'error');
+                }
+            } catch (error) {
+                clearTimeout(timeoutId);
+                console.error('Error making reservation:', error);
+                
+                if (error.name === 'AbortError') {
+                    showToast('请求超时，请检查网络后重试', 'error');
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    showToast('网络连接失败，请检查网络', 'error');
+                } else {
+                    showToast(error.message || '预约失败，请重试', 'error');
+                }
+            } finally {
+                reserveBtn.disabled = !selectedSeat;
+                reserveBtn.textContent = originalText || '预约座位';
+            }
+        }
+
+        async function checkIn() {
+            const qrCode = document.getElementById('qrCodeInput').value.trim();
+            const checkinBtn = document.getElementById('checkinBtn');
+            
+            if (!qrCode) {
+                showToast('请输入二维码内容', 'error');
+                return;
+            }
+            
+            const originalText = checkinBtn.textContent;
+            checkinBtn.disabled = true;
+            checkinBtn.textContent = '签到中...';
+            
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            
+            try {
+                const response = await fetch('/api/checkin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        qr_code: qrCode
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || '签到失败');
+                }
+                
+                const data = await response.json();
+                
+                if (data && data.success === true) {
+                    showToast('签到成功！', 'success');
+                    document.getElementById('qrCodeInput').value = '';
+                    refreshSeats();
+                    loadUserInfo();
+                } else {
+                    const errorMsg = data?.message || '签到失败，请检查二维码是否正确';
+                    showToast(errorMsg, 'error');
+                }
+            } catch (error) {
+                clearTimeout(timeoutId);
+                console.error('Error checking in:', error);
+                
+                if (error.name === 'AbortError') {
+                    showToast('网络请求超时，请检查网络后重试', 'error');
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    showToast('网络连接失败，请检查网络后重试', 'error');
+                } else {
+                    showToast(error.message || '签到失败，请重试', 'error');
+                }
+            } finally {
+                checkinBtn.disabled = false;
+                checkinBtn.textContent = originalText || '立即签到';
+            }
+        }
+
+        async function submitLongTermApplication() {
+            const startDate = document.getElementById('ltStartDate').value;
+            const duration = parseInt(document.getElementById('ltDuration').value);
+            const preferredZone = document.getElementById('ltPreferredZone').value;
+            const reason = document.getElementById('ltReason').value.trim();
+            
+            if (!startDate || !reason) {
+                showToast('请填写开始日期和申请原因', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/long-term/apply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        start_date: startDate,
+                        duration_days: duration,
+                        preferred_zone: preferredZone || null,
+                        reason: reason
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('申请已提交，请等待管理员审核', 'success');
+                    document.getElementById('ltReason').value = '';
+                    loadMyLongTermApplications();
+                } else {
+                    showToast(data.message || '提交失败', 'error');
+                }
+            } catch (error) {
+                console.error('Error submitting application:', error);
+                showToast('提交失败，请重试', 'error');
+            }
+        }
+
+        async function loadMyLongTermApplications() {
+            try {
+                const response = await fetch('/api/long-term/my-applications');
+                const applications = await response.json();
+                
+                const list = document.getElementById('myApplicationsList');
+                
+                if (!applications || applications.length === 0) {
+                    list.innerHTML = '<div class="no-selection">暂无申请记录</div>';
+                    return;
+                }
+                
+                list.innerHTML = applications.map(app => {
+                    const statusText = {
+                        'pending': '待审核',
+                        'approved': '已通过',
+                        'rejected': '已拒绝',
+                        'cancelled': '已取消'
+                    }[app.status] || app.status;
+                    
+                    const statusClass = app.status;
+                    
+                    return `
+                        <div class="reservation-card ${statusClass}">
+                            <div class="reservation-header">
+                                <span class="seat-number">📋 长期申请</span>
+                                <span class="status-badge ${statusClass}">${statusText}</span>
+                            </div>
+                            <div class="reservation-time">
+                                📅 ${new Date(app.start_date).toLocaleDateString()}<br>
+                                ～ ${new Date(app.end_date).toLocaleDateString()}
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-bottom: 8px;">
+                                原因：${app.reason.substring(0, 50)}${app.reason.length > 50 ? '...' : ''}
+                            </div>
+                            ${app.admin_comment ? `
+                                <div style="font-size: 12px; color: #555; background: #f5f5f5; padding: 8px; border-radius: 4px;">
+                                    <strong>审核意见：</strong>${app.admin_comment}
+                                </div>
+                            ` : ''}
+                            ${app.seat_assignment ? `
+                                <div style="margin-top: 8px; padding: 8px; background: #fef3c7; border-radius: 4px; font-size: 13px;">
+                                    <strong>🎯 分配座位：</strong>${app.seat_assignment.seat_number}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading applications:', error);
+            }
+        }
+
+        async function loadMyReservations() {
+            try {
+                const response = await fetch('/api/my-reservations');
+                const reservations = await response.json();
+                
+                const list = document.getElementById('myReservationsList');
+                
+                if (!reservations || reservations.length === 0) {
+                    list.innerHTML = '<div class="no-selection">暂无预约记录</div>';
+                    return;
+                }
+                
+                list.innerHTML = reservations.map(res => {
+                    const statusClass = res.status;
+                    const statusText = {
+                        'pending': '待确认',
+                        'confirmed': '已确认',
+                        'checked_in': '已签到',
+                        'cancelled': '已取消',
+                        'expired': '已过期',
+                        'completed': '已完成'
+                    }[res.status] || res.status;
+                    
+                    const now = new Date();
+                    const startTime = new Date(res.start_time);
+                    const endTime = new Date(res.end_time);
+                    
+                    const canCancel = ['pending', 'confirmed'].includes(res.status) && startTime > now;
+                    const canCheckIn = ['pending', 'confirmed'].includes(res.status) && 
+                        startTime <= now && now <= new Date(startTime.getTime() + 15 * 60000);
+                    
+                    return `
+                        <div class="reservation-card ${statusClass}">
+                            <div class="reservation-header">
+                                <span class="seat-number">🪑 ${res.seat_number}</span>
+                                <span class="status-badge ${statusClass}">${statusText}</span>
+                            </div>
+                            <div class="reservation-time">
+                                📅 ${startTime.toLocaleString()}<br>
+                                ～ ${endTime.toLocaleTimeString()}
+                            </div>
+                            ${res.qr_code ? `
+                                <div style="font-size: 11px; color: #888; margin-bottom: 8px; word-break: break-all;">
+                                    二维码: ${res.qr_code.substring(0, 20)}...
+                                </div>
+                            ` : ''}
+                            <div class="reservation-actions">
+                                ${canCheckIn ? `
+                                    <button class="action-btn checkin" onclick="quickCheckIn('${res.qr_code}')">
+                                        签到
+                                    </button>
+                                ` : ''}
+                                ${canCancel ? `
+                                    <button class="action-btn cancel" onclick="cancelReservation(${res.id})">
+                                        取消
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+            }
+        }
+
+        async function loadMyViolations() {
+            try {
+                const response = await fetch('/api/my-violations');
+                const violations = await response.json();
+                
+                const list = document.getElementById('myViolationsList');
+                
+                if (!violations || violations.length === 0) {
+                    list.innerHTML = '<div class="no-selection">暂无违约记录</div>';
+                    return;
+                }
+                
+                list.innerHTML = violations.map(v => {
+                    const typeText = {
+                        'no_show': '未签到',
+                        'late_checkin': '迟到签到',
+                        'early_leave': '早退',
+                        'cancel_late': '取消过晚'
+                    }[v.violation_type] || v.violation_type;
+                    
+                    return `
+                        <div class="reservation-card ${v.is_cancelled ? 'cancelled' : ''}">
+                            <div class="reservation-header">
+                                <span class="seat-number">⚠️ ${typeText}</span>
+                                <span class="status-badge ${v.is_cancelled ? 'cancelled' : 'expired'}">
+                                    ${v.is_cancelled ? '已取消' : '有效'}
+                                </span>
+                            </div>
+                            <div class="reservation-time">
+                                🕐 ${new Date(v.violation_time).toLocaleString()}
+                            </div>
+                            <div style="font-size: 12px; color: #666;">
+                                ${v.description}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading violations:', error);
+            }
+        }
+
+        async function quickCheckIn(qrCode) {
+            document.getElementById('qrCodeInput').value = qrCode;
+            await checkIn();
+        }
+
+        async function cancelReservation(reservationId) {
+            if (!confirm('确定要取消这个预约吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/cancel/${reservationId}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('预约已取消', 'success');
+                    refreshSeats();
+                } else {
+                    showToast(data.message || '取消失败', 'error');
+                }
+            } catch (error) {
+                console.error('Error cancelling reservation:', error);
+                showToast('取消失败，请重试', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('successModal').classList.remove('active');
+        }
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        function logout() {
+            window.location.href = '/logout';
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

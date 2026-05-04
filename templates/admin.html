@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 自习室座位预约系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            font-size: 20px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .user-info span {
+            font-size: 14px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: #22c55e;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #16a34a;
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 15px;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        .tab:hover:not(.active) {
+            color: #333;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-card.green {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        }
+        .stat-card.orange {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        .stat-card.red {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #555;
+            font-size: 13px;
+        }
+        td {
+            font-size: 14px;
+            color: #333;
+        }
+        tr:hover {
+            background: #f9fafb;
+        }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-badge.pending {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .status-badge.approved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .status-badge.rejected {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .status-badge.active {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .status-badge.no_show {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .application-detail {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .detail-row {
+            display: flex;
+            margin-bottom: 8px;
+        }
+        .detail-label {
+            font-weight: bold;
+            color: #555;
+            width: 100px;
+            flex-shrink: 0;
+        }
+        .detail-value {
+            color: #333;
+        }
+        .toast {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success {
+            background: #22c55e;
+        }
+        .toast.error {
+            background: #ef4444;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+        .zone-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .zone-tab {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .zone-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .empty-message {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔧 管理员后台</h1>
+        <div class="user-info">
+            <span id="adminName">管理员</span>
+            <button class="btn btn-secondary" onclick="location.href='/'">返回首页</button>
+            <button class="btn btn-secondary" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">0</div>
+                <div class="stat-label">待审核申请</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-number" id="activeUsersCount">0</div>
+                <div class="stat-label">活跃长期用户</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-number" id="violationCount">0</div>
+                <div class="stat-label">本月违约次数</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-number" id="restrictedCount">0</div>
+                <div class="stat-label">被限制用户</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="applications">长期座位申请</button>
+            <button class="tab" data-tab="violations">违约记录</button>
+            <button class="tab" data-tab="restrictions">限制管理</button>
+        </div>
+
+        <div class="tab-content active" id="tab-applications">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📋 待审核申请</span>
+                    <button class="btn btn-primary" onclick="loadPendingApplications()">🔄 刷新</button>
+                </div>
+                <div class="table-container">
+                    <table id="pendingApplicationsTable">
+                        <thead>
+                            <tr>
+                                <th>申请人</th>
+                                <th>学号</th>
+                                <th>申请原因</th>
+                                <th>偏好区域</th>
+                                <th>开始日期</th>
+                                <th>结束日期</th>
+                                <th>申请时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingApplicationsBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="pendingEmpty" class="empty-message" style="display:none;">暂无待审核的申请</div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-violations">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">⚠️ 违约记录</span>
+                    <button class="btn btn-primary" onclick="loadViolations()">🔄 刷新</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户</th>
+                                <th>学号</th>
+                                <th>违约类型</th>
+                                <th>违约时间</th>
+                                <th>描述</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="violationsBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="violationsEmpty" class="empty-message" style="display:none;">暂无违约记录</div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-restrictions">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🚫 当前限制</span>
+                    <button class="btn btn-primary" onclick="loadRestrictions()">🔄 刷新</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户</th>
+                                <th>学号</th>
+                                <th>限制原因</th>
+                                <th>开始时间</th>
+                                <th>结束时间</th>
+                                <th>描述</th>
+                            </tr>
+                        </thead>
+                        <tbody id="restrictionsBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="restrictionsEmpty" class="empty-message" style="display:none;">暂无被限制的用户</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="reviewModal">
+        <div class="modal-content">
+            <div class="modal-title">审核申请</div>
+            <div class="application-detail" id="applicationDetail">
+            </div>
+            <div class="form-group">
+                <label for="reviewAction">审核结果</label>
+                <select id="reviewAction">
+                    <option value="approve">通过并分配座位</option>
+                    <option value="reject">拒绝申请</option>
+                </select>
+            </div>
+            <div id="seatSelectionSection">
+                <div class="form-group">
+                    <label>选择区域</label>
+                    <div class="zone-tabs" id="zoneTabs">
+                        <button class="zone-tab active" data-zone="A">A区</button>
+                        <button class="zone-tab" data-zone="B">B区</button>
+                        <button class="zone-tab" data-zone="C">C区</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="seatSelect">选择座位</label>
+                    <select id="seatSelect">
+                        <option value="">请先选择区域</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="adminComment">审核意见（可选）</label>
+                <textarea id="adminComment" placeholder="请输入审核意见..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeReviewModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitReview()">确认审核</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentApplicationId = null;
+        let currentZone = 'A';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardStats();
+            loadPendingApplications();
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    const tabId = this.dataset.tab;
+                    document.getElementById(`tab-${tabId}`).classList.add('active');
+                    
+                    if (tabId === 'violations') loadViolations();
+                    if (tabId === 'restrictions') loadRestrictions();
+                });
+            });
+
+            document.getElementById('reviewAction').addEventListener('change', function() {
+                const seatSection = document.getElementById('seatSelectionSection');
+                seatSection.style.display = this.value === 'approve' ? 'block' : 'none';
+            });
+
+            document.querySelectorAll('.zone-tab').forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.zone-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentZone = this.dataset.zone;
+                    loadAvailableSeats(currentZone);
+                });
+            });
+        });
+
+        async function loadDashboardStats() {
+            try {
+                const [appsRes, restRes] = await Promise.all([
+                    fetch('/api/admin/pending-applications'),
+                    fetch('/api/admin/restrictions')
+                ]);
+                
+                const apps = await appsRes.json();
+                const rest = await restRes.json();
+                
+                document.getElementById('pendingCount').textContent = Array.isArray(apps) ? apps.length : 0;
+                document.getElementById('restrictedCount').textContent = Array.isArray(rest) ? rest.length : 0;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadPendingApplications() {
+            try {
+                const response = await fetch('/api/admin/pending-applications');
+                const applications = await response.json();
+                
+                const tbody = document.getElementById('pendingApplicationsBody');
+                const emptyMsg = document.getElementById('pendingEmpty');
+                
+                if (!applications || applications.length === 0) {
+                    tbody.innerHTML = '';
+                    emptyMsg.style.display = 'block';
+                    return;
+                }
+                
+                emptyMsg.style.display = 'none';
+                tbody.innerHTML = applications.map(app => `
+                    <tr>
+                        <td>${app.user_name}</td>
+                        <td>${app.user_student_id}</td>
+                        <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${app.reason}">${app.reason}</td>
+                        <td>${app.preferred_zone || '无'}</td>
+                        <td>${new Date(app.start_date).toLocaleDateString()}</td>
+                        <td>${new Date(app.end_date).toLocaleDateString()}</td>
+                        <td>${new Date(app.application_date).toLocaleString()}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn btn-success" onclick="openReviewModal(${app.id})">审核</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading applications:', error);
+                showToast('加载失败', 'error');
+            }
+        }
+
+        async function loadViolations() {
+            try {
+                const response = await fetch('/api/admin/violations');
+                const violations = await response.json();
+                
+                const tbody = document.getElementById('violationsBody');
+                const emptyMsg = document.getElementById('violationsEmpty');
+                
+                if (!violations || violations.length === 0) {
+                    tbody.innerHTML = '';
+                    emptyMsg.style.display = 'block';
+                    return;
+                }
+                
+                emptyMsg.style.display = 'none';
+                tbody.innerHTML = violations.map(v => `
+                    <tr>
+                        <td>${v.user_name}</td>
+                        <td>${v.user_student_id}</td>
+                        <td><span class="status-badge ${v.violation_type}">${v.violation_type === 'no_show' ? '未签到' : v.violation_type}</span></td>
+                        <td>${new Date(v.violation_time).toLocaleString()}</td>
+                        <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${v.description}">${v.description}</td>
+                        <td><span class="status-badge ${v.is_cancelled ? 'cancelled' : 'active'}">${v.is_cancelled ? '已取消' : '有效'}</span></td>
+                        <td>
+                            ${!v.is_cancelled ? `
+                                <button class="action-btn btn-secondary" onclick="cancelViolation(${v.id})">取消</button>
+                            ` : '-'}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading violations:', error);
+            }
+        }
+
+        async function loadRestrictions() {
+            try {
+                const response = await fetch('/api/admin/restrictions');
+                const restrictions = await response.json();
+                
+                const tbody = document.getElementById('restrictionsBody');
+                const emptyMsg = document.getElementById('restrictionsEmpty');
+                
+                if (!restrictions || restrictions.length === 0) {
+                    tbody.innerHTML = '';
+                    emptyMsg.style.display = 'block';
+                    return;
+                }
+                
+                emptyMsg.style.display = 'none';
+                tbody.innerHTML = restrictions.map(r => `
+                    <tr>
+                        <td>${r.user_name}</td>
+                        <td>${r.user_student_id}</td>
+                        <td><span class="status-badge active">${r.reason === 'consecutive_no_show' ? '连续未签到' : r.reason}</span></td>
+                        <td>${new Date(r.start_time).toLocaleString()}</td>
+                        <td>${new Date(r.end_time).toLocaleString()}</td>
+                        <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${r.description}">${r.description}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading restrictions:', error);
+            }
+        }
+
+        async function openReviewModal(applicationId) {
+            currentApplicationId = applicationId;
+            
+            try {
+                const response = await fetch('/api/admin/pending-applications');
+                const applications = await response.json();
+                const app = applications.find(a => a.id === applicationId);
+                
+                if (!app) {
+                    showToast('申请不存在', 'error');
+                    return;
+                }
+                
+                const detailDiv = document.getElementById('applicationDetail');
+                detailDiv.innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">申请人：</span>
+                        <span class="detail-value">${app.user_name} (${app.user_student_id})</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">申请原因：</span>
+                        <span class="detail-value">${app.reason}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">偏好区域：</span>
+                        <span class="detail-value">${app.preferred_zone || '无'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">开始日期：</span>
+                        <span class="detail-value">${new Date(app.start_date).toLocaleDateString()}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">结束日期：</span>
+                        <span class="detail-value">${new Date(app.end_date).toLocaleDateString()}</span>
+                    </div>
+                `;
+                
+                document.getElementById('reviewAction').value = 'approve';
+                document.getElementById('seatSelectionSection').style.display = 'block';
+                document.getElementById('adminComment').value = '';
+                document.getElementById('seatSelect').innerHTML = '<option value="">请先选择区域</option>';
+                
+                if (app.preferred_zone) {
+                    currentZone = app.preferred_zone;
+                    document.querySelectorAll('.zone-tab').forEach(t => {
+                        t.classList.toggle('active', t.dataset.zone === app.preferred_zone);
+                    });
+                    await loadAvailableSeats(app.preferred_zone);
+                }
+                
+                document.getElementById('reviewModal').classList.add('active');
+            } catch (error) {
+                console.error('Error loading application:', error);
+                showToast('加载失败', 'error');
+            }
+        }
+
+        async function loadAvailableSeats(zone) {
+            try {
+                const response = await fetch(`/api/admin/available-seats/${zone}`);
+                const seats = await response.json();
+                
+                const seatSelect = document.getElementById('seatSelect');
+                if (!seats || seats.length === 0) {
+                    seatSelect.innerHTML = '<option value="">该区域暂无可分配座位</option>';
+                    return;
+                }
+                
+                seatSelect.innerHTML = '<option value="">请选择座位</option>' + 
+                    seats.map(s => `<option value="${s.id}">${s.seat_number} (第${s.row}排第${s.col}列)</option>`).join('');
+            } catch (error) {
+                console.error('Error loading seats:', error);
+                showToast('加载座位失败', 'error');
+            }
+        }
+
+        async function submitReview() {
+            const action = document.getElementById('reviewAction').value;
+            const adminComment = document.getElementById('adminComment').value;
+            const seatId = document.getElementById('seatSelect').value;
+            
+            if (action === 'approve' && !seatId) {
+                showToast('请选择座位', 'error');
+                return;
+            }
+            
+            try {
+                const body = {
+                    action: action,
+                    admin_comment: adminComment
+                };
+                
+                if (action === 'approve') {
+                    body.seat_id = parseInt(seatId);
+                }
+                
+                const response = await fetch(`/api/admin/review-application/${currentApplicationId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('审核完成', 'success');
+                    closeReviewModal();
+                    loadPendingApplications();
+                    loadDashboardStats();
+                } else {
+                    showToast(data.message || '审核失败', 'error');
+                }
+            } catch (error) {
+                console.error('Error submitting review:', error);
+                showToast('操作失败，请重试', 'error');
+            }
+        }
+
+        async function cancelViolation(violationId) {
+            if (!confirm('确定要取消这条违约记录吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/admin/cancel-violation/${violationId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: '管理员手动取消' })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('已取消违约记录', 'success');
+                    loadViolations();
+                } else {
+                    showToast(data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('Error cancelling violation:', error);
+                showToast('操作失败，请重试', 'error');
+            }
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').classList.remove('active');
+            currentApplicationId = null;
+        }
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function logout() {
+            location.href = '/logout';
+        }
+    </script>
+</body>
+</html>
